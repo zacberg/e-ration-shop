@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img">
+  <rect width="400" height="300" fill="#eef7ec"/>
+  <ellipse cx="200" cy="190" rx="132" ry="61" fill="#b46c35"/>
+  <ellipse cx="200" cy="176" rx="119" ry="54" fill="#e9b955"/>
+  <ellipse cx="200" cy="167" rx="108" ry="43" fill="#f6d477"/>
+  <g fill="#9a671e">
+    <ellipse cx="130" cy="160" rx="10" ry="6" transform="rotate(-25 130 160)"/>
+    <ellipse cx="158" cy="145" rx="10" ry="6" transform="rotate(28 158 145)"/>
+    <ellipse cx="186" cy="170" rx="10" ry="6" transform="rotate(-12 186 170)"/>
+    <ellipse cx="218" cy="145" rx="10" ry="6" transform="rotate(19 218 145)"/>
+    <ellipse cx="250" cy="164" rx="10" ry="6" transform="rotate(-30 250 164)"/>
+    <ellipse cx="278" cy="151" rx="10" ry="6" transform="rotate(25 278 151)"/>
+    <ellipse cx="147" cy="184" rx="10" ry="6" transform="rotate(17 147 184)"/>
+    <ellipse cx="226" cy="187" rx="10" ry="6" transform="rotate(-22 226 187)"/>
+    <ellipse cx="265" cy="183" rx="10" ry="6" transform="rotate(33 265 183)"/>
+    <ellipse cx="188" cy="138" rx="9" ry="5" transform="rotate(15 188 138)"/>
+  </g>
+  <path d="M91 220c25 35 193 35 218 0" fill="none" stroke="#80491f" stroke-width="6"/>
+  <path d="M91 263h218" stroke="#138808" stroke-width="8" stroke-linecap="round"/>
+</svg>
