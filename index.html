@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>E-Ration Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/data.js" defer></script>
+    <script src="js/app.js" defer></script>
+  </head>
+  <body>
+    <div class="top-stripe" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <main class="login-screen" id="loginScreen">
+      <div class="login-page-band">
+        <h1 id="loginHeading">Sign in to E-Ration Shop</h1>
+      </div>
+      <div class="login-layout">
+        <section class="login-card" aria-labelledby="loginFormHeading">
+          <img class="aadhaar-logo" src="assets/aadhaar-logo.png" alt="Aadhaar">
+          <h2 id="loginFormHeading">Demo sign-in</h2>
+          <p class="demo-note">Demo only: use any 12 digits and OTP 123456. Nothing is sent to Aadhaar.</p>
+          <form id="loginForm" novalidate>
+            <label for="aadhaarNumber">Aadhaar number</label>
+            <input id="aadhaarNumber" name="aadhaarNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="12" aria-describedby="loginError">
+            <p class="field-notice">Demo site: don't enter your real Aadhaar number.</p>
+            <label for="otp">OTP</label>
+            <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="loginError">
+            <p class="form-error" id="loginError" role="alert" hidden></p>
+            <button class="primary-button" type="submit">Sign in</button>
+          </form>
+        </section>
+        <div class="login-guidance">
+          <aside class="notice-panel" aria-labelledby="signInNoticeHeading">
+            <h2 id="signInNoticeHeading">How to sign in</h2>
+            <ol>
+              <li>Enter your 12-digit Aadhaar number.</li>
+              <li>Enter the OTP sent to your registered mobile number (demo OTP: 123456).</li>
+              <li>Your ration card details load automatically.</li>
+            </ol>
+          </aside>
+          <aside class="notice-panel" aria-labelledby="loginAdHeading">
+            <h2 id="loginAdHeading">Keep your OTP private</h2>
+            <p>Never share your OTP with anyone, including shop staff. E-Ration Shop will never call or message you to ask for it.</p>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <div id="appShell" hidden>
+      <header class="site-header">
+        <div class="brand">
+          <h1>E-Ration Shop</h1>
+          <span class="demo-badge">Demo</span>
+        </div>
+        <div class="role-control">
+          <label for="demoRole">Demo role</label>
+          <select id="demoRole" name="demoRole">
+            <option value="customer">Customer</option>
+            <option value="shopkeeper">Shopkeeper</option>
+            <option value="retailer">Retailer</option>
+            <option value="admin">Admin</option>
+          </select>
+          <small>Simulated sign-in, not real authentication</small>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <button class="nav-button active" type="button" data-role="customer" data-section="shopSection" aria-current="page">Shop</button>
+          <button class="nav-button" type="button" data-role="customer" data-section="ordersSection">My orders</button>
+          <button class="nav-button" type="button" data-role="customer" data-section="complaintsSection">Complaints</button>
+          <button class="nav-button" type="button" data-role="shopkeeper" data-section="shopkeeperSection" hidden>Shopkeeper</button>
+          <button class="nav-button" type="button" data-role="retailer" data-section="retailerSection" hidden>Retailer</button>
+          <button class="nav-button" type="button" data-role="admin" data-section="adminSection" hidden>Admin</button>
+        </nav>
+      </header>
+
+      <main>
+        <section id="shopSection" data-role="customer" aria-labelledby="shopHeading">
+          <div class="page-band">
+            <div class="page-band-content">
+              <h2 id="shopHeading">Shop</h2>
+              <div class="ration-card" role="region" aria-labelledby="rationCardHeading">
+                <h3 id="rationCardHeading">Your ration card</h3>
+                <div class="ration-card-details">
+                  <p><span class="ration-detail-label">Aadhaar number</span><strong id="rationAadhaar">Not signed in</strong></p>
+                  <p><span class="ration-detail-label">Chosen shop</span><strong id="rationShop">Choose a shop</strong></p>
+                </div>
+                <p class="ration-weight" id="rationWeight">35 kg left of 35 kg</p>
+                <progress class="ration-meter" id="rationProgress" max="35" value="0" aria-label="Weight used out of 35 kg">0 / 35 kg used</progress>
+              </div>
+            </div>
+          </div>
+          <div class="content-card shop-content">
+            <aside class="notice-panel shop-notice" aria-labelledby="otpNoticeHeading">
+              <h2 id="otpNoticeHeading">Keep your OTP private</h2>
+              <p>Never share your OTP with anyone, including shop staff. E-Ration Shop will never call or message you to ask for it.</p>
+            </aside>
+            <h3>Choose a shop</h3>
+            <div class="shop-list" id="shopList" aria-label="Available shops"></div>
+            <p class="shop-status" id="shopStatus" role="status" aria-live="polite"></p>
+
+            <div class="shop-workspace">
+              <div class="products-panel">
+                <h3 id="productsHeading">Products</h3>
+                <p id="shopPrompt">Choose a shop to see its products.</p>
+                <div id="productControls" hidden>
+                  <div class="category-filters" role="group" aria-label="Filter products by category">
+                    <button class="filter-button active" type="button" data-category="All" aria-pressed="true">All</button>
+                    <button class="filter-button" type="button" data-category="Grains" aria-pressed="false">Grains</button>
+                    <button class="filter-button" type="button" data-category="Pulses" aria-pressed="false">Pulses</button>
+                    <button class="filter-button" type="button" data-category="Pantry" aria-pressed="false">Pantry</button>
+                  </div>
+                  <label class="search-label" for="productSearch">Search products</label>
+                  <input id="productSearch" type="search" placeholder="Search by product name or category">
+                </div>
+                <div class="product-grid" id="productList"></div>
+              </div>
+
+              <aside class="basket-panel" aria-labelledby="basketHeading">
+                <h3 id="basketHeading">Basket</h3>
+                <ul class="basket-items" id="basketItems"></ul>
+                <p class="basket-empty" id="basketEmpty">Your basket is empty.</p>
+                <p class="basket-total">Total: <strong id="basketTotal">₹0</strong></p>
+                <label class="weight-label" for="weightProgress"><span id="weightText">0 kg used out of 35 kg</span></label>
+                <progress id="weightProgress" max="35" value="0">0 / 35 kg</progress>
+                <p class="basket-message" id="basketMessage" role="status" aria-live="polite"></p>
+                <button class="primary-button checkout-button" id="checkoutButton" type="button" disabled>Checkout</button>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section id="ordersSection" data-role="customer" aria-labelledby="ordersHeading" hidden>
+          <div class="page-band"><h2 id="ordersHeading">My orders</h2></div>
+          <div class="content-card page-content"><div id="orderList" class="order-list"></div></div>
+        </section>
+
+        <section id="complaintsSection" data-role="customer" aria-labelledby="complaintsHeading" hidden>
+          <div class="page-band"><h2 id="complaintsHeading">Complaints</h2></div>
+          <div class="content-card page-content"><p>Complaint information will appear here.</p></div>
+        </section>
+
+        <section id="shopkeeperSection" data-role="shopkeeper" aria-labelledby="shopkeeperHeading" hidden>
+          <div class="page-band"><h2 id="shopkeeperHeading">Shopkeeper</h2></div>
+          <div class="content-card page-content"></div>
+        </section>
+
+        <section id="retailerSection" data-role="retailer" aria-labelledby="retailerHeading" hidden>
+          <div class="page-band"><h2 id="retailerHeading">Retailer</h2></div>
+          <div class="content-card page-content"></div>
+        </section>
+
+        <section id="adminSection" data-role="admin" aria-labelledby="adminHeading" hidden>
+          <div class="page-band"><h2 id="adminHeading">Admin</h2></div>
+          <div class="content-card page-content"></div>
+        </section>
+      </main>
+
+      <footer>
+        <p>E-Ration Shop is a class demo (ISM 3113, Group 15). Aadhaar login, PayTM and email are simulated. Do not enter real Aadhaar numbers.</p>
+        <p><button class="reset-button" id="resetDemoButton" type="button">Reset demo data</button></p>
+        <p id="storageMessage" role="status" aria-live="polite"></p>
+      </footer>
+
+      <div class="checkout-overlay" id="checkoutOverlay" hidden>
+        <section class="checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkoutHeading">
+          <h2 id="checkoutHeading">Checkout</h2>
+          <form id="checkoutForm">
+            <label for="deliveryAddress">Delivery address</label>
+            <textarea id="deliveryAddress" name="deliveryAddress" rows="3" required></textarea>
+            <fieldset>
+              <legend>Payment method</legend>
+              <label class="payment-choice"><input type="radio" name="paymentMethod" value="PayTM" checked> PayTM</label>
+              <label class="payment-choice"><input type="radio" name="paymentMethod" value="Cash on delivery"> Cash on delivery</label>
+            </fieldset>
+            <div class="payment-demo" id="paymentDemo">
+              <strong>Demo payment: no money is charged</strong>
+              <p>Use this button to simulate a successful PayTM payment.</p>
+              <button class="secondary-button" id="simulatePaymentButton" type="button">Simulate payment</button>
+              <p id="paymentStatus" role="status" aria-live="polite"></p>
+            </div>
+            <p class="checkout-error" id="checkoutError" role="alert" hidden></p>
+            <div class="checkout-actions">
+              <button class="primary-button" type="submit">Place order</button>
+              <button class="secondary-button" id="cancelCheckoutButton" type="button">Cancel</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>

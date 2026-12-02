@@ -1,2 +1,3 @@
 # e-ration-shop
-E-Ration Shop final build for ISM 3113 (Group 15). Built from Group 2's requirements interview and Assignment 6 prototype: Aadhaar/OTP login, 35 kg ordering limit, PayTM or COD checkout, and shopkeeper, retailer and admin views.
+
+E-Ration Shop demo for ISM 3113 (Group 15). Open `index.html` in a browser to try the simulated sign-in, browse sample shops and products, and build a basket capped at 35 kg across placed orders. Use any 12-digit number and OTP `123456`; no Aadhaar information is sent. Checkout and PayTM are simulated. Orders and shop stock are saved in browser local storage; use **Reset demo data** to restore the sample data.
