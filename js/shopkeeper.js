@@ -8,6 +8,8 @@
   const dayMs = 24 * 60 * 60 * 1000;
   let shopId = data.shops[0].id;
   let activeView = "dashboard";
+  let complaintStatusFilter = "All statuses";
+  let complaintTypeFilter = "All types";
 
   const make = (tag, className = "", text) => {
     const element = document.createElement(tag);
@@ -54,7 +56,13 @@
     return date && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
   };
   const addHeading = (parent, level, title) => parent.append(make(`h${level}`, "", title));
-  const appendCell = (row, value, className = "") => row.append(make("td", className, value));
+  const appendCell = (row, value, className = "") => {
+    const labels = JSON.parse(row.dataset.labels || "[]");
+    const cell = make("td", className, value);
+    cell.dataset.label = labels[row.cells.length] || "";
+    row.append(cell);
+    return cell;
+  };
   const persistChanges = () => {
     if (!data.save() || !app.save()) {
       message.textContent = "Changes could not be fully saved. Check browser storage before continuing.";
@@ -107,7 +115,15 @@
     head.append(headRow);
     node.append(head, make("tbody"));
     wrapper.append(node);
-    return { wrapper, body: node.querySelector("tbody") };
+    return {
+      wrapper,
+      body: node.querySelector("tbody"),
+      makeRow() {
+        const row = make("tr");
+        row.dataset.labels = JSON.stringify(headers);
+        return row;
+      },
+    };
   };
   const emptyRow = (body, count, text) => {
     const row = make("tr");
@@ -119,10 +135,10 @@
   const movementTable = (entries) => {
     const view = table(["Date", "Item", "Change", "Reason", "User"]);
     entries.forEach((entry) => {
-      const row = make("tr");
+      const row = view.makeRow();
       appendCell(row, formatDateTime(entry.date));
       appendCell(row, entry.itemName);
-      appendCell(row, `${entry.change > 0 ? "+" : ""}${entry.change}`);
+      appendCell(row, `${entry.change > 0 ? "+" : ""}${entry.change}`, "numeric-cell");
       appendCell(row, entry.reason);
       appendCell(row, entry.user);
       view.body.append(row);
@@ -294,23 +310,26 @@
       return item.active !== false && textMatch && categoryMatch && statusMatch;
     });
     results.forEach(({ product, item, stock }) => {
-      const row = make("tr");
+      const row = view.makeRow();
       const nameCell = make("td");
       nameCell.append(make("strong", "", itemName(product, item)), make("span", "table-subtitle", product.id));
+      nameCell.dataset.label = "Item";
       appendCell(row, "");
       row.children[0].replaceWith(nameCell);
       appendCell(row, itemCategory(product, item));
       appendCell(row, item.unit);
-      const stockCell = make("td");
+      const stockCell = make("td", "numeric-cell");
       const badge = stock === 0 ? "stock-badge out" : stock <= item.reorderLevel ? "stock-badge low" : "stock-badge in";
       stockCell.append(make("span", badge, `${stock} packs`));
+      stockCell.dataset.label = "Stock";
       row.append(stockCell);
-      appendCell(row, `${item.reorderLevel} packs`);
-      appendCell(row, money(item.costPriceRupees));
-      appendCell(row, `${money(item.sellingPriceRupees)} / ${money(item.marketPriceRupees)}`);
-      appendCell(row, money(stock * item.costPriceRupees));
+      appendCell(row, `${item.reorderLevel} packs`, "numeric-cell");
+      appendCell(row, money(item.costPriceRupees), "numeric-cell");
+      appendCell(row, `${money(item.sellingPriceRupees)} / ${money(item.marketPriceRupees)}`, "numeric-cell");
+      appendCell(row, money(stock * item.costPriceRupees), "numeric-cell");
       appendCell(row, item.expiryDate ? `${formatDate(item.expiryDate)} · ${item.batch || "No batch"}` : item.batch || "—");
       const actions = make("td", "table-actions");
+      actions.dataset.label = "Actions";
       actions.append(
         makeButton("Edit", "small-button", () => openItemForm(product.id)),
         makeButton("Adjust", "small-button", () => openAdjustment(product.id)),
@@ -601,12 +620,12 @@
     const view = table(["Date", "Supplier", "Invoice", "Items", "Total"]);
     data.state.purchases.filter((purchase) => purchase.shopId === shopId)
       .slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((purchase) => {
-        const row = make("tr");
+        const row = view.makeRow();
         appendCell(row, formatDate(purchase.date));
         appendCell(row, purchase.supplier);
         appendCell(row, purchase.invoiceNumber);
         appendCell(row, purchase.items.map((item) => `${item.name} × ${item.quantity}`).join(", "));
-        appendCell(row, money(purchase.totalRupees));
+        appendCell(row, money(purchase.totalRupees), "numeric-cell");
         view.body.append(row);
       });
     if (!view.body.children.length) emptyRow(view.body, 5, "No purchases recorded.");
@@ -712,6 +731,90 @@
     const holder = make("div", "order-list shopkeeper-orders");
     workspace.append(holder);
     renderOrderList(holder);
+  };
+  const renderComplaints = () => {
+    const shopComplaints = app.complaints.filter((entry) => entry.shopId === shopId);
+    const openCount = shopComplaints.filter((entry) => entry.status !== "Resolved").length;
+    document.querySelector("#shopkeeperComplaintCount").textContent = String(openCount);
+    const filters = make("div", "complaint-filters");
+    const statusFilter = addSelectField("Status", "complaintStatusFilter", ["All statuses", "Needs review", "In review", "Resolved"], complaintStatusFilter);
+    statusFilter.querySelector("select").addEventListener("change", (event) => {
+      complaintStatusFilter = event.target.value;
+      render();
+    });
+    const typeFilter = addSelectField("Type", "complaintTypeFilter", ["All types", "Complaint", "Review"], complaintTypeFilter);
+    typeFilter.querySelector("select").addEventListener("change", (event) => {
+      complaintTypeFilter = event.target.value;
+      render();
+    });
+    filters.append(statusFilter, typeFilter);
+    workspace.append(filters);
+
+    const entries = shopComplaints.filter((entry) => {
+      return (complaintStatusFilter === "All statuses" || entry.status === complaintStatusFilter)
+        && (complaintTypeFilter === "All types" || entry.type === complaintTypeFilter);
+    }).slice().sort((left, right) => new Date(right.date) - new Date(left.date));
+    if (!entries.length) {
+      workspace.append(make("p", "empty-note", "No complaints or reviews match these filters."));
+      return;
+    }
+
+    const list = make("div", "submission-list");
+    entries.forEach((entry) => {
+      const card = make("article", "submission-card shopkeeper-complaint");
+      const heading = make("div", "submission-heading");
+      heading.append(make("h3", "", entry.type));
+      heading.append(make("span", `status-pill ${entry.status.toLowerCase().replace(/\s+/g, "-")}`, entry.status));
+      card.append(heading);
+      card.append(make("p", "muted", `${entry.orderLabel || entry.orderId || "General"} · ${formatDateTime(entry.date)}`));
+      if (entry.rating) card.append(make("p", "", `Rating: ${entry.rating} / 5`));
+      card.append(make("p", "submission-message", entry.message));
+      if (entry.customerAadhaarLastFour) {
+        card.append(make("p", "muted", `Customer: ${entry.customerName || "Ration customer"} · •••• ${entry.customerAadhaarLastFour}`));
+      }
+
+      const form = make("form", "shopkeeper-form complaint-response-form");
+      const statusField = addSelectField("Status", "status", ["Needs review", "In review", "Resolved"], entry.status);
+      const responseField = formField("Response to customer", "response", entry.response || "", "textarea", { rows: 3 });
+      responseField.querySelector("textarea").maxLength = 500;
+      const error = make("p", "form-error field-error");
+      error.hidden = true;
+      error.setAttribute("role", "alert");
+      const feedback = make("p", "form-success");
+      feedback.setAttribute("role", "status");
+      const submit = makeButton("Save response", "primary-button", null, "submit");
+      form.append(statusField, responseField, error, feedback, submit);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        error.hidden = true;
+        error.textContent = "";
+        feedback.textContent = "";
+        const nextStatus = statusField.querySelector("select").value;
+        const response = form.elements.response.value.trim();
+        if (nextStatus === "Resolved" && !response) {
+          error.textContent = "A response is required when resolving an item.";
+          error.hidden = false;
+          form.elements.response.focus();
+          return;
+        }
+        if (!app.updateComplaint(entry.id, { status: nextStatus, response })) {
+          error.textContent = "The complaint update could not be saved in this browser.";
+          error.hidden = false;
+          return;
+        }
+        data.recordActivity(shopId, "Updated complaint", `${entry.id} · ${nextStatus}`);
+        if (!data.save()) {
+          error.textContent = "The response was saved, but the activity log could not be saved.";
+          error.hidden = false;
+          return;
+        }
+        message.textContent = "Complaint response saved.";
+        render();
+      });
+      card.append(form);
+      list.append(card);
+    });
+    workspace.append(list);
   };
   const changeOrderStatus = (order, status) => {
     const allowed = {
@@ -882,12 +985,12 @@
     const itemPanel = addPanel(breakdown, "Item profitability");
     const itemView = table(["Item", "Sold", "Revenue", "COGS", "Profit"]);
     Object.entries(grouped.item).sort((a, b) => b[1].revenue - a[1].revenue).forEach(([name, item]) => {
-      const row = make("tr");
+      const row = itemView.makeRow();
       appendCell(row, name);
-      appendCell(row, `${item.quantity} packs`);
-      appendCell(row, money(item.revenue));
-      appendCell(row, money(item.cogs));
-      appendCell(row, money(item.revenue - item.cogs));
+      appendCell(row, `${item.quantity} packs`, "numeric-cell");
+      appendCell(row, money(item.revenue), "numeric-cell");
+      appendCell(row, money(item.cogs), "numeric-cell");
+      appendCell(row, money(item.revenue - item.cogs), "numeric-cell");
       itemView.body.append(row);
     });
     if (!itemView.body.children.length) emptyRow(itemView.body, 5, "No paid deliveries in this period.");
@@ -920,9 +1023,9 @@
         .filter(({ item }) => item.productId === product.id)
         .sort((a, b) => new Date(b.order.date) - new Date(a.order.date))[0]?.order;
       if (!lastSale || (Date.now() - new Date(lastSale.date).getTime()) > 14 * dayMs) {
-        const row = make("tr");
+        const row = stockView.makeRow();
         appendCell(row, product.name);
-        appendCell(row, `${stock} packs`);
+        appendCell(row, `${stock} packs`, "numeric-cell");
         appendCell(row, lastSale ? formatDate(lastSale.date) : "Never");
         stockView.body.append(row);
       }
@@ -992,13 +1095,14 @@
     });
     const view = table(["Customer", "Ration card / masked Aadhaar", "Orders", "Total spent", "Last order", "Monthly quota"]);
     Array.from(customers.values()).sort((a, b) => b.spend - a.spend).forEach((customer) => {
-      const row = make("tr");
+      const row = view.makeRow();
       appendCell(row, customer.name);
       appendCell(row, customer.lastFour ? `•••• •••• ${customer.lastFour}` : "Masked ID unavailable");
-      appendCell(row, String(customer.count));
-      appendCell(row, money(customer.spend));
+      appendCell(row, String(customer.count), "numeric-cell");
+      appendCell(row, money(customer.spend), "numeric-cell");
       appendCell(row, formatDate(customer.lastOrder));
       const quota = make("td");
+      quota.dataset.label = "Monthly quota";
       const progress = make("progress");
       progress.max = 35;
       progress.value = Math.min(35, customer.monthKg);
@@ -1075,6 +1179,8 @@
   const render = () => {
     workspace.replaceChildren();
     workspace.setAttribute("aria-labelledby", `shopTab-${activeView}`);
+    const complaintCount = app.complaints.filter((entry) => entry.shopId === shopId && entry.status !== "Resolved").length;
+    document.querySelector("#shopkeeperComplaintCount").textContent = String(complaintCount);
     Array.from(shopSelector.options).forEach((option, index) => {
       option.textContent = `${data.shops[index].name} (${data.shops[index].id})`;
     });
@@ -1088,6 +1194,7 @@
     if (activeView === "inventory") renderInventory();
     if (activeView === "purchases") renderPurchases();
     if (activeView === "orders") renderOrders();
+    if (activeView === "complaints") renderComplaints();
     if (activeView === "reports") renderReports();
     if (activeView === "customers") renderCustomers();
     if (activeView === "settings") renderSettings();
@@ -1116,5 +1223,6 @@
       next.click();
     });
   });
+  document.querySelector("#demoRole").addEventListener("change", render);
   render();
 })();

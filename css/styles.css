@@ -919,6 +919,23 @@ progress::-moz-progress-bar {
   background: var(--navy);
 }
 
+.open-count-badge {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--navy);
+  background: var(--saffron);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopkeeper-tab.active .open-count-badge {
+  color: var(--navy);
+  background: var(--white);
+}
+
 .shopkeeper-message {
   min-height: 24px;
   margin-bottom: 8px;
@@ -1108,9 +1125,120 @@ progress::-moz-progress-bar {
   width: 100%;
 }
 
+.required-mark {
+  color: var(--red);
+}
+
+.role-panel {
+  margin: 0 0 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.role-panel > h3 {
+  margin: 0 0 16px;
+  border-left: 4px solid var(--saffron);
+  padding-left: 12px;
+}
+
+.role-form {
+  display: grid;
+  gap: 12px;
+}
+
+.role-form > button {
+  justify-self: start;
+}
+
+.field-error {
+  margin: 0;
+  font-size: 14px;
+}
+
+.form-success {
+  margin: 0;
+  color: #075b05;
+  font-weight: 700;
+}
+
+.character-count {
+  margin: 0;
+  color: #3f4b65;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.submission-list {
+  display: grid;
+  gap: 12px;
+}
+
+.submission-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.submission-card h4,
+.submission-card h3 {
+  margin: 0;
+}
+
+.submission-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.submission-card p {
+  overflow-wrap: anywhere;
+}
+
+.submission-message,
+.shop-response {
+  white-space: pre-wrap;
+}
+
+.shop-response {
+  padding: 10px;
+  border-left: 4px solid var(--green);
+  background: var(--green-tint);
+}
+
+.latest-notice {
+  margin: 0;
+  padding: 10px;
+  border-left: 4px solid var(--saffron);
+  background: var(--saffron-tint);
+  overflow-wrap: anywhere;
+}
+
+.admin-notice-banner {
+  margin-bottom: 16px;
+}
+
+.complaint-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.complaint-response-form {
+  background: var(--green-tint);
+}
+
 .table-scroll {
   width: 100%;
-  overflow-x: auto;
+  min-width: 0;
+  overflow-x: hidden;
   margin: 12px 0 20px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1118,7 +1246,8 @@ progress::-moz-progress-bar {
 
 .shopkeeper-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: collapse;
   background: var(--white);
 }
@@ -1129,6 +1258,7 @@ progress::-moz-progress-bar {
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .shopkeeper-table th {
@@ -1137,6 +1267,16 @@ progress::-moz-progress-bar {
   z-index: 1;
   background: var(--green-tint);
   font-size: 15px;
+}
+
+.shopkeeper-table th,
+.shopkeeper-table td {
+  height: 44px;
+}
+
+.shopkeeper-table .numeric-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .shopkeeper-table tr:last-child td {
@@ -1350,6 +1490,27 @@ progress::-moz-progress-bar {
   background: var(--navy);
 }
 
+.status-pill.needs-review {
+  color: #8d1010;
+  border-color: #8d1010;
+  background: #fde4e4;
+}
+
+.status-pill.in-review,
+.status-pill.placed,
+.status-pill.accepted,
+.status-pill.packed {
+  color: #684000;
+  border-color: #d7a54a;
+  background: #fff0d6;
+}
+
+.status-pill.resolved {
+  color: #075b05;
+  border-color: var(--green);
+  background: #e4f3df;
+}
+
 @media (max-width: 760px) {
   .shopkeeper-grid.two-col {
     grid-template-columns: minmax(0, 1fr);
@@ -1365,13 +1526,85 @@ progress::-moz-progress-bar {
   }
 
   .shopkeeper-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow: visible;
     padding: 4px 3px 12px;
   }
 
   .shopkeeper-tab {
-    flex: 0 0 auto;
+    flex: 1 1 130px;
+  }
+}
+
+@media (max-width: 860px) {
+  .table-scroll {
+    overflow: visible;
+    border: 0;
+  }
+
+  .shopkeeper-table {
+    display: block;
+  }
+
+  .shopkeeper-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .shopkeeper-table tbody,
+  .shopkeeper-table tr {
+    display: block;
+    width: 100%;
+  }
+
+  .shopkeeper-table tr {
+    margin-bottom: 12px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+  }
+
+  .shopkeeper-table td {
+    display: grid;
+    grid-template-columns: minmax(100px, 38%) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .shopkeeper-table td::before {
+    content: attr(data-label);
+    font-weight: 700;
+  }
+
+  .shopkeeper-table td.empty-cell {
+    display: block;
+  }
+
+  .shopkeeper-table td.empty-cell::before {
+    content: none;
+  }
+
+  .shopkeeper-table td.table-actions {
+    display: block;
+  }
+
+  .shopkeeper-table td.table-actions::before {
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .shopkeeper-table tr:last-child td:last-child {
+    border-bottom: 0;
   }
 }
 
@@ -1524,6 +1757,10 @@ footer .reset-button {
 
   .checkout-dialog {
     padding: 16px;
+  }
+
+  .role-panel {
+    padding: 12px;
   }
 }
 

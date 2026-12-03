@@ -11,3 +11,11 @@ E-Ration Shop demo for ISM 3113 (Group 15). Open `index.html` in a browser to tr
 5. The seeded demo includes 30-day sample sales, inventory, depot purchases, and near-expiry/low-stock examples. All demo data persists in browser local storage. **Reset demo data** clears both customer and shopkeeper records and reloads the samples.
 
 Shopkeeper data is stored separately from customer orders in `e-ration-shopkeeper-v1`; order records and live shop stock remain in `e-ration-shop-demo-v1`. This is a front-end demonstration, not authentication or a production inventory system.
+
+## Customer, retailer, and admin tools
+
+- Customers can submit complaints or reviews from **Complaints**. A general submission is routed to the shop currently selected on the Shop screen; an order submission is routed to that order's shop.
+- The shopkeeper's **Complaints** tab shows only the selected shop's submissions. A response is required to mark one Resolved.
+- Switch **Demo role** to **Retailer** to supply a whole-number quantity of an available product to a shop. Stock is updated in the customer shop and recorded as a Retailer purchase and stock movement.
+- Switch to **Admin** to send a simulated email notice, shown as a banner on the customer Shop screen, and review all complaints and reviews.
+- Complaints, responses, notices, retailer stock, and history persist in the existing browser storage keys. **Reset demo data** clears them.

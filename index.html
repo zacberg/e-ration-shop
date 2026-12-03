@@ -11,6 +11,7 @@
     <script src="js/data.js" defer></script>
     <script src="js/shopkeeper-data.js" defer></script>
     <script src="js/app.js" defer></script>
+    <script src="js/role-tools.js" defer></script>
     <script src="js/shopkeeper.js" defer></script>
   </head>
   <body>
@@ -96,6 +97,10 @@
             </div>
           </div>
           <div class="content-card shop-content">
+            <aside class="notice-panel admin-notice-banner" id="adminNoticeBanner" aria-labelledby="adminNoticeHeading" hidden>
+              <h2 id="adminNoticeHeading">Notice from admin (simulated email)</h2>
+              <p id="adminNoticeMessage"></p>
+            </aside>
             <aside class="notice-panel shop-notice" aria-labelledby="otpNoticeHeading">
               <h2 id="otpNoticeHeading">Keep your OTP private</h2>
               <p>Never share your OTP with anyone, including shop staff. E-Ration Shop will never call or message you to ask for it.</p>
@@ -143,7 +148,7 @@
 
         <section id="complaintsSection" data-role="customer" aria-labelledby="complaintsHeading" hidden>
           <div class="page-band"><h2 id="complaintsHeading">Complaints</h2></div>
-          <div class="content-card page-content"><p>Complaint information will appear here.</p></div>
+          <div class="content-card page-content" id="customerComplaints"></div>
         </section>
 
         <section id="shopkeeperSection" data-role="shopkeeper" aria-labelledby="shopkeeperHeading" hidden>
@@ -161,6 +166,7 @@
               <button class="shopkeeper-tab" id="shopTab-inventory" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="inventory">Inventory</button>
               <button class="shopkeeper-tab" id="shopTab-purchases" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="purchases">Purchases</button>
               <button class="shopkeeper-tab" id="shopTab-orders" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="orders">Orders</button>
+              <button class="shopkeeper-tab" id="shopTab-complaints" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="complaints">Complaints <span class="open-count-badge" id="shopkeeperComplaintCount" aria-label="Open complaints">0</span></button>
               <button class="shopkeeper-tab" id="shopTab-reports" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="reports">Reports</button>
               <button class="shopkeeper-tab" id="shopTab-customers" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="customers">Customers</button>
               <button class="shopkeeper-tab" id="shopTab-settings" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="settings">Settings</button>
@@ -172,12 +178,12 @@
 
         <section id="retailerSection" data-role="retailer" aria-labelledby="retailerHeading" hidden>
           <div class="page-band"><h2 id="retailerHeading">Retailer</h2></div>
-          <div class="content-card page-content"></div>
+          <div class="content-card page-content" id="retailerWorkspace"></div>
         </section>
 
         <section id="adminSection" data-role="admin" aria-labelledby="adminHeading" hidden>
           <div class="page-band"><h2 id="adminHeading">Admin</h2></div>
-          <div class="content-card page-content"></div>
+          <div class="content-card page-content" id="adminWorkspace"></div>
         </section>
       </main>
 

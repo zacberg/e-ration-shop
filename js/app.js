@@ -36,6 +36,8 @@ const rationAadhaar = document.querySelector("#rationAadhaar");
 const rationShop = document.querySelector("#rationShop");
 const rationWeight = document.querySelector("#rationWeight");
 const rationProgress = document.querySelector("#rationProgress");
+const adminNoticeBanner = document.querySelector("#adminNoticeBanner");
+const adminNoticeMessage = document.querySelector("#adminNoticeMessage");
 
 const products = window.shopData.products;
 const STORAGE_KEY = "e-ration-shop-demo-v1";
@@ -46,6 +48,7 @@ const shopCards = new Map();
 let orders = [];
 let complaints = [];
 let notifications = [];
+let adminNotices = [];
 let selectedShop = null;
 let selectedCategory = "All";
 let paymentSimulated = false;
@@ -102,6 +105,7 @@ if (savedData) {
   orders = savedData.orders;
   complaints = savedData.complaints;
   notifications = savedData.notifications;
+  adminNotices = Array.isArray(savedData.adminNotices) ? savedData.adminNotices : [];
   shops.forEach((shop) => {
     const savedShop = savedData.shops.find((candidate) => candidate.id === shop.id);
     shop.name = savedShop.name;
@@ -176,6 +180,7 @@ function saveData() {
       orders,
       complaints,
       notifications,
+      adminNotices,
       shops: shops.map(({ id, name, address, hours, stock }) => ({ id, name, address, hours, stock })),
     }));
     storageMessage.textContent = "";
@@ -267,6 +272,12 @@ function renderShops() {
     shopList.append(card);
     shopCards.set(shop.id, card);
   });
+}
+
+function renderAdminNotice() {
+  const latestNotice = adminNotices[adminNotices.length - 1];
+  adminNoticeBanner.hidden = !latestNotice;
+  adminNoticeMessage.textContent = latestNotice ? latestNotice.message : "";
 }
 
 function chooseShop(shop) {
@@ -714,14 +725,56 @@ window.rationShopApp = {
   shops,
   products,
   get orders() { return orders; },
+  get complaints() { return complaints; },
+  get adminNotices() { return adminNotices; },
   get notifications() { return notifications; },
+  get selectedShop() { return selectedShop; },
+  get customerLastFour() { return lastFourAadhaar; },
   save: saveData,
+  addComplaint(complaint) {
+    complaints.push(complaint);
+    const notification = {
+      id: `notification-${complaint.id}`,
+      date: complaint.date,
+      type: "complaint",
+      message: `New ${complaint.type.toLowerCase()} submitted.`,
+      complaintId: complaint.id,
+      shopId: complaint.shopId,
+    };
+    notifications.push(notification);
+    if (saveData()) return true;
+    complaints.pop();
+    notifications.pop();
+    return false;
+  },
+  updateComplaint(complaintId, changes) {
+    const complaint = complaints.find((entry) => entry.id === complaintId);
+    if (!complaint) return false;
+    const previous = { ...complaint };
+    Object.assign(complaint, changes);
+    if (saveData()) return true;
+    Object.assign(complaint, previous);
+    return false;
+  },
+  addAdminNotice(message) {
+    const notice = { id: `notice-${Date.now()}`, date: new Date().toISOString(), message };
+    const previousNotices = adminNotices;
+    adminNotices = [...adminNotices, notice].slice(-100);
+    if (saveData()) {
+      renderAdminNotice();
+      return true;
+    }
+    adminNotices = previousNotices;
+    renderAdminNotice();
+    return false;
+  },
   refresh() {
     syncBasketToShopLimits();
     renderShops();
     renderProducts();
     renderBasket();
     renderOrders();
+    renderAdminNotice();
   },
   getShop(shopId) {
     return shops.find((shop) => shop.id === shopId);
@@ -749,6 +802,7 @@ resetDemoButton.addEventListener("click", () => {
 renderShops();
 renderBasket();
 renderOrders();
+renderAdminNotice();
 if (!savedData) {
   saveData();
 }
