@@ -28,7 +28,7 @@ window.shopData = {
       name: "Green Market Shop",
       address: "14 Market Road, Green Park",
       hours: "8:00 AM–8:00 PM",
-      stock: { rice: 12, "basmati-rice": 8, "brown-rice": 9, "wheat-atta": 9, "multigrain-atta": 6, "ragi-flour": 10, "bajra-flour": 8, "moong-dal": 9, "masoor-dal": 8, "chana-dal": 10, "urad-dal": 7, chickpeas: 11, "sunflower-oil": 6, "mustard-oil": 7, sugar: 11, jaggery: 8, salt: 15, "iodized-salt": 12, "turmeric-powder": 10, "red-chilli-powder": 8, tea: 6 },
+      stock: { rice: 12, "basmati-rice": 8, "brown-rice": 9, "wheat-atta": 9, "multigrain-atta": 6, "ragi-flour": 10, "bajra-flour": 8, "moong-dal": 9, "masoor-dal": 8, "chana-dal": 10, "urad-dal": 7, chickpeas: 11, "sunflower-oil": 6, "mustard-oil": 7, sugar: 11, jaggery: 8, salt: 15, "iodized-salt": 12, "turmeric-powder": 10, "red-chilli-powder": 8, tea: 2 },
     },
     {
       id: "corner-ration",

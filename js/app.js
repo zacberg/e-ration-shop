@@ -39,7 +39,8 @@ const rationProgress = document.querySelector("#rationProgress");
 
 const products = window.shopData.products;
 const STORAGE_KEY = "e-ration-shop-demo-v1";
-const shops = window.shopData.shops.map((shop) => ({ ...shop, stock: { ...shop.stock } }));
+const SHOPKEEPER_STORAGE_KEY = "e-ration-shopkeeper-v1";
+const shops = window.shopData.shops;
 const basket = new Map();
 const shopCards = new Map();
 let orders = [];
@@ -49,6 +50,20 @@ let selectedShop = null;
 let selectedCategory = "All";
 let paymentSimulated = false;
 let lastFourAadhaar = "";
+
+function getShopProduct(product) {
+  const managedItem = selectedShop && window.shopkeeperData.getItem(selectedShop.id, product.id);
+  if (!managedItem) {
+    return product;
+  }
+  return {
+    ...product,
+    name: managedItem.itemName || product.name,
+    category: managedItem.category || product.category,
+    packSizeKg: managedItem.packSizeKg || product.packSizeKg,
+    priceRupees: managedItem.sellingPriceRupees,
+  };
+}
 
 function loadSavedData() {
   try {
@@ -100,6 +115,61 @@ if (savedData) {
   });
 }
 
+function seedDemoOrders() {
+  const demoNames = ["Anita Devi", "Ramesh Kumar", "Saira Begum", "Mohan Lal"];
+  const productIndexes = [0, 3, 7, 14, 12, 16, 2, 9];
+  shops.forEach((shop, shopIndex) => {
+    productIndexes.forEach((productIndex, orderIndex) => {
+      const product = products[productIndex];
+      if (!product || shop.stock[product.id] < 1) {
+        return;
+      }
+      const placedAt = new Date();
+      const daysAgo = orderIndex === 5 || orderIndex === 7 ? 0 : 29 - orderIndex * 4 + shopIndex;
+      placedAt.setDate(placedAt.getDate() - daysAgo);
+      placedAt.setHours(orderIndex === 7 ? 20 : 10 + (orderIndex % 7), 15, 0, 0);
+      const itemPrice = window.shopkeeperData.getItem(shop.id, product.id).sellingPriceRupees;
+      const managedItem = window.shopkeeperData.getItem(shop.id, product.id);
+      const quantity = 1;
+      const orderId = `ERS-DEMO-${shopIndex + 1}-${orderIndex + 1}`;
+      const totalPriceRupees = itemPrice * quantity;
+      const paymentMethod = (orderIndex + shopIndex) % 2 === 0 ? "PayTM" : "Cash on delivery";
+      const status = orderIndex === 6 ? "Accepted" : orderIndex === 7 ? "Placed" : "Delivered";
+      orders.push({
+        id: orderId,
+        date: placedAt.toISOString(),
+        shopId: shop.id,
+        shopName: shop.name,
+        customerId: `demo-customer-${(orderIndex % demoNames.length) + 1}`,
+        customerName: demoNames[(orderIndex + shopIndex) % demoNames.length],
+        customerAadhaarLastFour: String(1000 + shopIndex * 100 + orderIndex),
+        deliveryAddress: `${12 + orderIndex} Sample Lane, ${shop.name}`,
+        items: [{
+          productId: product.id,
+          name: managedItem.itemName || product.name,
+          category: managedItem.category || product.category,
+          packSizeKg: managedItem.packSizeKg || product.packSizeKg,
+          quantity,
+          unitPriceRupees: itemPrice,
+          costPriceRupees: window.shopkeeperData.getItem(shop.id, product.id).costPriceRupees,
+          lineTotalRupees: totalPriceRupees,
+        }],
+        totalWeightKg: managedItem.packSizeKg || product.packSizeKg,
+        totalPriceRupees,
+        paymentMethod,
+        paymentStatus: paymentMethod === "PayTM" ? "Paid" : status === "Delivered" ? "Collected" : "Pending",
+        status,
+        statusHistory: [{ status, date: placedAt.toISOString(), note: "Demo order" }],
+      });
+      shop.stock[product.id] -= quantity;
+    });
+  });
+}
+
+if (!savedData) {
+  seedDemoOrders();
+}
+
 function saveData() {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -140,6 +210,9 @@ navigationButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.role === roleSelector.value) {
       selectSection(button);
+      if (button.dataset.section === "ordersSection") {
+        renderOrders();
+      }
     }
   });
 });
@@ -178,13 +251,17 @@ function createProductImage(product, className) {
 }
 
 function renderShops() {
+  shopList.replaceChildren();
+  shopCards.clear();
   shops.forEach((shop) => {
-    const card = createElement("article", "shop-card");
+    const selected = selectedShop && selectedShop.id === shop.id;
+    const card = createElement("article", selected ? "shop-card selected" : "shop-card");
     card.append(createElement("h4", "", shop.name));
     card.append(createElement("p", "", shop.address));
     card.append(createElement("p", "", `Hours: ${shop.hours}`));
-    const button = createElement("button", "secondary-button", "Choose this shop");
+    const button = createElement("button", "secondary-button", selected ? "Selected shop" : "Choose this shop");
     button.type = "button";
+    button.disabled = Boolean(selected);
     button.addEventListener("click", () => chooseShop(shop));
     card.append(button);
     shopList.append(card);
@@ -219,16 +296,23 @@ function chooseShop(shop) {
   basketMessage.textContent = "";
   renderProducts();
   renderBasket();
+  renderOrders();
 }
 
 function renderProducts() {
   productList.replaceChildren();
+  if (!selectedShop) {
+    return;
+  }
 
   const searchTerm = productSearch.value.trim().toLocaleLowerCase();
   const visibleProducts = products.filter((product) => {
-    const matchesCategory = selectedCategory === "All" || product.category === selectedCategory;
-    const matchesSearch = `${product.name} ${product.category}`.toLocaleLowerCase().includes(searchTerm);
-    return matchesCategory && matchesSearch;
+    const managedItem = window.shopkeeperData.getItem(selectedShop.id, product.id);
+    const itemName = managedItem?.itemName || product.name;
+    const category = managedItem?.category || product.category;
+    const matchesCategory = selectedCategory === "All" || category === selectedCategory;
+    const matchesSearch = `${itemName} ${category}`.toLocaleLowerCase().includes(searchTerm);
+    return managedItem?.active !== false && matchesCategory && matchesSearch;
   });
 
   if (visibleProducts.length === 0) {
@@ -238,27 +322,37 @@ function renderProducts() {
 
   visibleProducts.forEach((product) => {
     const stockCount = selectedShop.stock[product.id];
+    const managedItem = window.shopkeeperData.getItem(selectedShop.id, product.id);
+    const shopProduct = getShopProduct(product);
+    const sellingPrice = shopProduct.priceRupees;
     const card = createElement("article", "product-card");
-    card.append(createProductImage(product, "product-photo"));
-    card.append(createElement("h4", "", product.name));
-    card.append(createElement("p", "product-weight", `${product.packSizeKg} kg`));
-    card.append(createElement("p", "product-category", product.category));
-    card.append(createElement("p", "product-price", formatPrice(product.priceRupees)));
+    card.append(createProductImage(shopProduct, "product-photo"));
+    card.append(createElement("h4", "", shopProduct.name));
+    card.append(createElement("p", "product-weight", `${shopProduct.packSizeKg} kg`));
+    card.append(createElement("p", "product-category", shopProduct.category));
+    card.append(createElement("p", "product-price", formatPrice(sellingPrice)));
     card.append(createElement("p", stockCount === 0 ? "stock-count out-of-stock" : "stock-count",
       stockCount === 0 ? "Out of stock" : `Stock: ${stockCount} packs`));
 
     const addButton = createElement("button", "primary-button add-button", "Add");
     addButton.type = "button";
-    addButton.setAttribute("aria-label", `Add one pack of ${product.name}`);
+    addButton.setAttribute("aria-label", `Add one pack of ${shopProduct.name}`);
     addButton.disabled = stockCount === 0;
-    addButton.addEventListener("click", () => addToBasket(product));
+    addButton.addEventListener("click", () => addToBasket(shopProduct));
     card.append(addButton);
     productList.append(card);
   });
 }
 
 function getOrderedWeight() {
-  return orders.reduce((weight, order) => weight + order.totalWeightKg, 0);
+  return orders.reduce((weight, order) => {
+    const belongsToCustomer = order.customerAadhaarLastFour
+      ? order.customerAadhaarLastFour === lastFourAadhaar
+      : true;
+    return belongsToCustomer && order.status !== "Cancelled" && order.status !== "Rejected"
+      ? weight + order.totalWeightKg
+      : weight;
+  }, 0);
 }
 
 function addToBasket(product) {
@@ -268,9 +362,10 @@ function addToBasket(product) {
     return;
   }
 
-  const nextWeight = getOrderedWeight() + getBasketWeight() + product.packSizeKg;
+  const shopProduct = getShopProduct(product);
+  const nextWeight = getOrderedWeight() + getBasketWeight() + shopProduct.packSizeKg;
   if (nextWeight > 35) {
-    basketMessage.textContent = `Adding ${product.name} would exceed the 35 kg limit, including placed orders.`;
+    basketMessage.textContent = `Adding ${shopProduct.name} would exceed the 35 kg limit, including placed orders.`;
     return;
   }
 
@@ -292,8 +387,41 @@ function removeFromBasket(product) {
 
 function getBasketWeight() {
   return products.reduce((weight, product) => {
-    return weight + product.packSizeKg * (basket.get(product.id) || 0);
+    return weight + getShopProduct(product).packSizeKg * (basket.get(product.id) || 0);
   }, 0);
+}
+
+function syncBasketToShopLimits() {
+  if (!selectedShop || basket.size === 0) {
+    return false;
+  }
+  let changed = false;
+  products.forEach((product) => {
+    const quantity = basket.get(product.id) || 0;
+    const available = selectedShop.stock[product.id] || 0;
+    if (quantity > available) {
+      if (available === 0) {
+        basket.delete(product.id);
+      } else {
+        basket.set(product.id, available);
+      }
+      changed = true;
+    }
+  });
+  while (getOrderedWeight() + getBasketWeight() > 35 && basket.size > 0) {
+    const product = [...products].reverse().find((item) => basket.has(item.id));
+    const quantity = basket.get(product.id);
+    if (quantity <= 1) {
+      basket.delete(product.id);
+    } else {
+      basket.set(product.id, quantity - 1);
+    }
+    changed = true;
+  }
+  if (changed) {
+    basketMessage.textContent = "Basket quantities were adjusted because shop stock or pack sizes changed.";
+  }
+  return changed;
 }
 
 function renderBasket() {
@@ -306,23 +434,25 @@ function renderBasket() {
       return;
     }
 
-    total += quantity * product.priceRupees;
+    const shopProduct = getShopProduct(product);
+    const sellingPrice = shopProduct.priceRupees;
+    total += quantity * sellingPrice;
     const item = createElement("li", "basket-item");
-    item.append(createProductImage(product, "basket-thumbnail"));
+    item.append(createProductImage(shopProduct, "basket-thumbnail"));
     const details = createElement("div", "basket-item-details");
-    details.append(createElement("strong", "", product.name));
-    details.append(createElement("span", "", `${quantity} × ${product.packSizeKg} kg pack · ${formatPrice(quantity * product.priceRupees)}`));
+    details.append(createElement("strong", "", shopProduct.name));
+    details.append(createElement("span", "", `${quantity} × ${shopProduct.packSizeKg} kg pack · ${formatPrice(quantity * sellingPrice)}`));
     item.append(details);
 
     const controls = createElement("div", "quantity-controls");
     const minusButton = createElement("button", "quantity-button", "−");
     minusButton.type = "button";
-    minusButton.setAttribute("aria-label", `Remove one pack of ${product.name}`);
+    minusButton.setAttribute("aria-label", `Remove one pack of ${shopProduct.name}`);
     minusButton.addEventListener("click", () => removeFromBasket(product));
     const quantityLabel = createElement("span", "quantity-count", String(quantity));
     const plusButton = createElement("button", "quantity-button", "+");
     plusButton.type = "button";
-    plusButton.setAttribute("aria-label", `Add one pack of ${product.name}`);
+    plusButton.setAttribute("aria-label", `Add one pack of ${shopProduct.name}`);
     plusButton.addEventListener("click", () => addToBasket(product));
     controls.append(minusButton, quantityLabel, plusButton);
     item.append(controls);
@@ -336,7 +466,12 @@ function renderBasket() {
   weightText.textContent = `${weight} kg used out of 35 kg`;
   weightProgress.value = weight;
   weightProgress.textContent = `${weight} / 35 kg`;
-  checkoutButton.disabled = !hasItems;
+  const deliveryEnabled = !selectedShop
+    || window.shopkeeperData.getProfile(selectedShop.id).deliveryEnabled !== false;
+  checkoutButton.disabled = !hasItems || !deliveryEnabled;
+  if (selectedShop && !deliveryEnabled) {
+    basketMessage.textContent = "Delivery is temporarily unavailable at this shop.";
+  }
 
   const remainingWeight = Math.max(0, 35 - weight);
   rationAadhaar.textContent = lastFourAadhaar ? `•••• •••• ${lastFourAadhaar}` : "Not signed in";
@@ -350,12 +485,15 @@ function renderBasket() {
 function renderOrders() {
   orderList.replaceChildren();
 
-  if (orders.length === 0) {
+  const customerOrders = orders.filter((order) => {
+    return !order.customerAadhaarLastFour || order.customerAadhaarLastFour === lastFourAadhaar;
+  });
+  if (customerOrders.length === 0) {
     orderList.append(createElement("p", "", "Your orders will appear here."));
     return;
   }
 
-  [...orders].reverse().forEach((order) => {
+  [...customerOrders].reverse().forEach((order) => {
     const card = createElement("article", "order-card");
     card.append(createElement("h3", "", `Order ${order.id}`));
     card.append(createElement("p", "", `Placed ${new Date(order.date).toLocaleString()}`));
@@ -364,9 +502,14 @@ function renderOrders() {
     card.append(createElement("p", "", `Payment: ${order.paymentMethod}`));
     const statusClasses = {
       Processing: "processing",
+      Placed: "placed",
+      Accepted: "accepted",
+      Packed: "packed",
       "Out for delivery": "out-for-delivery",
+      "Out for Delivery": "out-for-delivery",
       Delivered: "delivered",
       Rejected: "rejected",
+      Cancelled: "cancelled",
     };
     const status = createElement("span", `status-pill ${statusClasses[order.status] || ""}`, order.status);
     card.append(status);
@@ -505,15 +648,19 @@ checkoutForm.addEventListener("submit", (event) => {
       renderProducts();
       return;
     }
-    const lineTotalRupees = quantity * product.priceRupees;
+    const shopProduct = getShopProduct(product);
+    const managedItem = window.shopkeeperData.getItem(selectedShop.id, product.id);
+    const unitPriceRupees = shopProduct.priceRupees;
+    const lineTotalRupees = quantity * unitPriceRupees;
     totalPriceRupees += lineTotalRupees;
     items.push({
       productId: product.id,
-      name: product.name,
-      category: product.category,
-      packSizeKg: product.packSizeKg,
+      name: shopProduct.name,
+      category: shopProduct.category,
+      packSizeKg: shopProduct.packSizeKg,
       quantity,
-      unitPriceRupees: product.priceRupees,
+      unitPriceRupees,
+      costPriceRupees: managedItem ? managedItem.costPriceRupees : 0,
       lineTotalRupees,
     });
   }
@@ -526,25 +673,35 @@ checkoutForm.addEventListener("submit", (event) => {
     shopId: selectedShop.id,
     shopName: selectedShop.name,
     deliveryAddress: deliveryAddress.value.trim(),
+    customerId: `aadhaar-last-four-${lastFourAadhaar}`,
+    customerName: `Customer •••• ${lastFourAadhaar}`,
+    customerAadhaarLastFour: lastFourAadhaar,
     items,
     totalWeightKg,
     totalPriceRupees,
     paymentMethod,
-    status: "Processing",
+    status: "Placed",
+    paymentStatus: paymentMethod === "PayTM" ? "Paid" : "Pending",
+    statusHistory: [{ status: "Placed", date: placedAt.toISOString(), note: "Order placed by customer" }],
   };
 
   items.forEach((item) => {
     selectedShop.stock[item.productId] -= item.quantity;
   });
   orders.push(order);
+  items.forEach((item) => {
+    window.shopkeeperData.recordMovement(selectedShop.id, item.productId, -item.quantity, `Order ${orderId}`);
+  });
   notifications.push({
     id: `notification-${orderId}`,
     date: order.date,
     type: "order",
-    message: `Order ${orderId} is Processing.`,
+    message: `Order ${orderId} was placed.`,
     orderId,
+    shopId: selectedShop.id,
   });
   saveData();
+  window.shopkeeperData.save();
   basket.clear();
   renderProducts();
   renderBasket();
@@ -553,9 +710,36 @@ checkoutForm.addEventListener("submit", (event) => {
   selectSection(Array.from(navigationButtons).find((button) => button.dataset.section === "ordersSection"));
 });
 
+window.rationShopApp = {
+  shops,
+  products,
+  get orders() { return orders; },
+  get notifications() { return notifications; },
+  save: saveData,
+  refresh() {
+    syncBasketToShopLimits();
+    renderShops();
+    renderProducts();
+    renderBasket();
+    renderOrders();
+  },
+  getShop(shopId) {
+    return shops.find((shop) => shop.id === shopId);
+  },
+  getSellingPrice(shopId, productId) {
+    const item = window.shopkeeperData.getItem(shopId, productId);
+    const product = products.find((entry) => entry.id === productId);
+    return item ? item.sellingPriceRupees : product.priceRupees;
+  },
+};
+
 resetDemoButton.addEventListener("click", () => {
+  if (!window.confirm("Reset all saved demo orders, stock, inventory, and shopkeeper data?")) {
+    return;
+  }
   try {
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(SHOPKEEPER_STORAGE_KEY);
     window.location.reload();
   } catch (error) {
     storageMessage.textContent = "Could not reset saved demo data in this browser.";
@@ -565,4 +749,7 @@ resetDemoButton.addEventListener("click", () => {
 renderShops();
 renderBasket();
 renderOrders();
+if (!savedData) {
+  saveData();
+}
 selectSection(Array.from(navigationButtons).find((button) => button.dataset.role === roleSelector.value));

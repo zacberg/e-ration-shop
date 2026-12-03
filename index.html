@@ -9,7 +9,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
     <script src="js/data.js" defer></script>
+    <script src="js/shopkeeper-data.js" defer></script>
     <script src="js/app.js" defer></script>
+    <script src="js/shopkeeper.js" defer></script>
   </head>
   <body>
     <div class="top-stripe" aria-hidden="true">
@@ -112,6 +114,7 @@
                     <button class="filter-button" type="button" data-category="Grains" aria-pressed="false">Grains</button>
                     <button class="filter-button" type="button" data-category="Pulses" aria-pressed="false">Pulses</button>
                     <button class="filter-button" type="button" data-category="Pantry" aria-pressed="false">Pantry</button>
+                    <button class="filter-button" type="button" data-category="Other" aria-pressed="false">Other</button>
                   </div>
                   <label class="search-label" for="productSearch">Search products</label>
                   <input id="productSearch" type="search" placeholder="Search by product name or category">
@@ -144,8 +147,27 @@
         </section>
 
         <section id="shopkeeperSection" data-role="shopkeeper" aria-labelledby="shopkeeperHeading" hidden>
-          <div class="page-band"><h2 id="shopkeeperHeading">Shopkeeper</h2></div>
-          <div class="content-card page-content"></div>
+          <div class="page-band">
+            <div class="shopkeeper-heading">
+              <h2 id="shopkeeperHeading">Shopkeeper workspace</h2>
+              <label for="shopkeeperShop">Manage shop
+                <select id="shopkeeperShop" aria-label="Select the shop to manage"></select>
+              </label>
+            </div>
+          </div>
+          <div class="content-card page-content shopkeeper-content">
+            <nav class="shopkeeper-tabs" role="tablist" aria-label="Shopkeeper tools">
+              <button class="shopkeeper-tab active" id="shopTab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="shopkeeperWorkspace" data-view="dashboard">Dashboard</button>
+              <button class="shopkeeper-tab" id="shopTab-inventory" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="inventory">Inventory</button>
+              <button class="shopkeeper-tab" id="shopTab-purchases" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="purchases">Purchases</button>
+              <button class="shopkeeper-tab" id="shopTab-orders" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="orders">Orders</button>
+              <button class="shopkeeper-tab" id="shopTab-reports" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="reports">Reports</button>
+              <button class="shopkeeper-tab" id="shopTab-customers" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="customers">Customers</button>
+              <button class="shopkeeper-tab" id="shopTab-settings" type="button" role="tab" aria-selected="false" aria-controls="shopkeeperWorkspace" data-view="settings">Settings</button>
+            </nav>
+            <div id="shopkeeperMessage" class="shopkeeper-message" role="status" aria-live="polite"></div>
+            <div id="shopkeeperWorkspace" role="tabpanel" aria-labelledby="shopTab-dashboard" tabindex="0"></div>
+          </div>
         </section>
 
         <section id="retailerSection" data-role="retailer" aria-labelledby="retailerHeading" hidden>
